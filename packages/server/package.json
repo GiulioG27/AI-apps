@@ -16,7 +16,9 @@
       "typescript": "^5"
    },
    "dependencies": {
+      "@prisma/adapter-mariadb": "^7.7.0",
       "@prisma/client": "^7.7.0",
+      "dayjs": "^1.11.20",
       "dotenv": "^17.4.2",
       "express": "^5.2.1",
       "openai": "^6.34.0"
