@@ -2,6 +2,11 @@ import axios from 'axios';
 import { useEffect, useState } from 'react';
 import Skeleton from 'react-loading-skeleton';
 import StartRating from './StartRating';
+import { set } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from '../ui/button';
+import { HiSparkles } from 'react-icons/hi2';
+import ReviewSkeleton from './ReviewSkeleton';
 
 type Props = {
    productId: number;
@@ -19,46 +24,106 @@ type GetReviewsResponse = {
    summary: string | null;
    reviews: Review[];
 };
+
+type SummarizeResponse = {
+   summary: string;
+};
 const ReviewList = ({ productId }: Props) => {
-   const [reviewData, setReviewData] = useState<GetReviewsResponse>();
-   const [isLoading, setIsLoading] = useState(false);
+   const [summary, setSummary] = useState('');
+   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
+   const [summaryError, setSummaryError] = useState('');
+   const {
+      data: reviewData,
+      isLoading,
+      error,
+   } = useQuery<GetReviewsResponse>({
+      queryKey: ['reviews', productId],
+      queryFn: () => fetchReviews(),
+   });
+
+   const handleSummarize = async () => {
+      try {
+         setIsSummaryLoading(true);
+         setSummaryError('');
+
+         const { data } = await axios.post<SummarizeResponse>(
+            `/api/products/${productId}/reviews/summarize`
+         );
+
+         setSummary(data.summary);
+      } catch (error) {
+         console.error(error);
+         setSummaryError('Could not summarize the reviews. Try again!');
+      } finally {
+         setIsSummaryLoading(false);
+      }
+   };
 
    const fetchReviews = async () => {
-      setIsLoading(true);
       const { data } = await axios.get<GetReviewsResponse>(
          `/api/products/${productId}/reviews`
       );
-      setReviewData(data);
-      setIsLoading(false);
+      return data;
    };
-   useEffect(() => {
-      fetchReviews();
-   }, []);
 
    if (isLoading) {
       return (
          <div className="flex flex-col gap-5">
             {[1, 2, 3].map((i) => (
-               <div key={i}>
-                  <Skeleton width={150} />
-                  <Skeleton width={100} />
-                  <Skeleton count={2} />
-               </div>
+               <ReviewSkeleton key={i} />
             ))}
          </div>
       );
    }
+
+   if (error) {
+      return (
+         <p className="text-red-500">Could not fetch reviews. Try again!</p>
+      );
+   }
+
+   if (!reviewData?.reviews.length) {
+      return null;
+   }
+
+   const currentSummary = reviewData.summary || summary;
    return (
-      <div className=" flex flex-col gap-5">
-         {reviewData?.reviews.map((review) => (
-            <div key={review.id}>
-               <div className="font-semibold">{review.author}</div>
+      <div>
+         <div className="mb-5">
+            {currentSummary ? (
+               <p>{currentSummary}</p>
+            ) : (
                <div>
-                  <StartRating value={review.rating} />
+                  <Button
+                     disabled={isSummaryLoading}
+                     onClick={handleSummarize}
+                     className="cursor-pointer"
+                  >
+                     <HiSparkles />
+                     Summarize
+                  </Button>
+                  {isSummaryLoading && (
+                     <div className="py-3">
+                        <ReviewSkeleton />
+                     </div>
+                  )}
+                  {summaryError && (
+                     <p className="text-red-500">{summaryError}</p>
+                  )}
                </div>
-               <p className="py-2">{review.content}</p>
-            </div>
-         ))}
+            )}
+         </div>
+         <div className=" flex flex-col gap-5">
+            {reviewData?.reviews.map((review) => (
+               <div key={review.id}>
+                  <div className="font-semibold">{review.author}</div>
+                  <div>
+                     <StartRating value={review.rating} />
+                  </div>
+                  <p className="py-2">{review.content}</p>
+               </div>
+            ))}
+         </div>
       </div>
    );
 };
