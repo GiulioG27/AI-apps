@@ -1,8 +1,4 @@
-import axios from 'axios';
-import { useEffect, useState } from 'react';
-import Skeleton from 'react-loading-skeleton';
 import StartRating from './StartRating';
-import { set } from 'react-hook-form';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '../ui/button';
 import { HiSparkles } from 'react-icons/hi2';

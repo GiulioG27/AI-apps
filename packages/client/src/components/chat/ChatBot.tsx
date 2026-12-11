@@ -19,7 +19,13 @@ type ChatResponse = {
 };
 
 const ChatBot = () => {
-   const [messages, setMessages] = useState<Message[]>([]);
+   const [messages, setMessages] = useState<Message[]>([
+      {
+         content:
+            'Welcome to WonderWorld! I can help with rides, tickets, and planning your visit. What would you like to know?',
+         role: 'bot',
+      },
+   ]);
 
    const [isBotTyping, setIsBotTyping] = useState(false);
 
